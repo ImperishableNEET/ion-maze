@@ -1,15 +1,15 @@
 <!DOCTYPE html>
 <html lang="en">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ion Maze Twin · Browser preview</title>
+<title>Ion Maze · Browser preview</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#080e19;color:#b1c8dc;font:15px/1.6 monospace;display:grid;place-items:center;min-height:100vh}main{width:min(96vw,105vh,960px)}header{display:flex;align-items:center;justify-content:space-between}h1{font-size:20px;letter-spacing:.15em;color:#6ceaff}small{color:#ffba72}canvas{display:block;image-rendering:pixelated;width:100%;cursor:crosshair;border:1px solid #294765}p{text-align:center;margin:8px}b{color:#ecf8ff}
 </style>
-<main><header><h1>ION MAZE / TWIN</h1><small>BROWSER PREVIEW</small></header>
+<main><header><h1>ION MAZE</h1><small>BROWSER PREVIEW</small></header>
 <canvas width="320" height="224" aria-label="Click to capture mouse"></canvas>
 <p><b>W S / ↑ ↓</b> walk · <b>A D</b> strafe · <b>Q R / ← →</b> turn · <b>Shift</b> run<br>
 <b>Ctrl / click</b> fire · <b>E / Space</b> use · <b>Enter</b> pause</p>
-<p id="hint">Click the view for mouse aiming. Esc releases the mouse.</p></main>
+<p id="hint">Click the view for mouse aiming. Esc releases the mouse.</p><p><small>By ImperishableNEET</small></p></main>
 <script>
 const screenView=document.querySelector('canvas'),g=screenView.getContext('2d'),hint=document.querySelector('#hint')
 const map=['1111111111111111','1000033333000001','1000030PPPtsr001','1020030PPPtsr001','1020033DD3220001','1000001DD1000001','1111210DD0022001','1000H00DD00G0001','1000H00DD00G0001','1102210DD002WW21','1000001DD1003001','M000001DD1003001','M000000LL0003001','1000000LL0000001','1000000110000001','1111111111111111']

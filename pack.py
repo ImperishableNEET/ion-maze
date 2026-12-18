@@ -14,7 +14,7 @@ parts=[Path('ion-'+s).read_bytes() for s in ['p1.p1','s1.s1','m1.m1','v1.v1','c1
 parts[0]+=Path("ion-p2.p2").read_bytes()
 c=bytearray(2*len(parts[4]))
 c[::2],c[1::2]=parts[4:]
-hdr=struct.pack('<4s10I33s17s',b'NEO\1',*map(len,parts[:4]),0,len(c),2026,0,0,0x7777,b'Ion Maze',b'Player Two Start')
+hdr=struct.pack('<4s10I33s17s',b'NEO\1',*map(len,parts[:4]),0,len(c),2026,0,0,0x7777,b'Ion Maze',b'')
 Path('IonMaze.neo').write_bytes(hdr.ljust(4096,b'\0')+b''.join(parts[:4])+c)
 # Private AES boot shim. Set game request and enter cartridge USER jump.
 boot=bytearray.fromhex('0010f300 00c00008 13fc 0002 0010fdae 4ef9 00000122')

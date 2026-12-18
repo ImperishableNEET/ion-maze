@@ -1,47 +1,48 @@
-# Ion Maze • Hoist 320
+# Ion Maze
 
-Ion Maze is an original Neo Geo raycaster by Player Two Start. Hoist draws 320 wall rays per view and uses 128 MiB of graphics ROM.
+A first-person Neo Geo raycaster. Fight hovering drones, cross the bridge, ride the lift, and find your reflection in the west mirror.
 
-Download the [Hoist release](https://github.com/ImperishableNEET/ion-maze/releases/tag/v0.1.0) for the playable cartridge, Windows launcher and videos. Load IonMaze.neo in RetroArch with Geolith, or run Play Ion Maze.cmd with PowerShell 7 installed. RetroArch can be on PATH, at C:/RetroArch-Win64/retroarch.exe, or at the path set in IONMAZE_RETROARCH. The bundle includes a generated AES boot shim. The demo is silent.
+[Download Hoist v0.1.0](https://github.com/ImperishableNEET/ion-maze/releases/download/v0.1.0/IonMaze-Hoist.zip) · [Watch gameplay](https://github.com/ImperishableNEET/ion-maze/releases/download/v0.1.0/IonMaze-Hoist.mp4) · [Watch the bridge and lift comparison](https://github.com/ImperishableNEET/ion-maze/releases/download/v0.1.0/Lift-Comparison.mp4) · [Play the browser preview](https://imperishableneet.github.io/ion-maze/play.html)
 
-| Action | Keyboard | Neo Geo |
+![Ion Maze concourse with the carbine, textured floor and illuminated bridge](screenshots/concourse.png)
+
+| Lift approach | Player reflection | Drone encounter |
 | --- | --- | --- |
-| Forward / backward | W / S or ↑ / ↓ | Up / Down |
-| Turn | Q / R or ← / → | Left / Right |
-| Strafe | A / D or hold C with ← / → | Hold C with Left / Right |
-| Run | Hold Shift | Hold D |
-| Fire | Hold left Ctrl | Hold A |
-| Gate or lift | E or Space | B |
+| ![Steel lift panels with amber arrows](screenshots/lift.png) | ![The player suit reflected in a wall mirror](screenshots/mirror.png) | ![A magenta drone in a corridor](screenshots/scout.png) |
+
+## Play on Windows
+
+Extract the entire release ZIP, install RetroArch and PowerShell 7, then open **Play Ion Maze.cmd**. If the launcher can't find RetroArch, set the environment variable IONMAZE_RETROARCH to the full path to retroarch.exe.
+
+For manual setup, use the included Geolith core in AES mode, set RetroArch's system directory to the extracted test-system folder, and load IonMaze.neo. The launcher sets up the keyboard bindings below.
+
+| Action | Keyboard | Neo Geo pad |
+| --- | --- | --- |
+| Forward / backward | W / S or Up / Down | Up / Down |
+| Turn | Q / R or Left / Right | Left / Right |
+| Strafe | A / D | C + Left / Right |
+| Run | Shift | D |
+| Fire | Left Ctrl | A |
+| Operate gate or lift | E or Space | B |
 | Pause | Enter | Start |
 
-Choose Resume or Restart with ↑ / ↓ or W / S, then press Enter or Fire. The extra keyboard inputs use the second controller port in the supplied RetroArch configuration. The original controller layout works on port one. Use Esc to exit RetroArch.
-
-The textured floors and ceilings, carbine, suit and animated drones are cartridge features. Open play.html for the older browser approximation. Click the view to capture the mouse, move horizontally to aim, then left-click to fire. Esc releases the mouse. The preview has its own JavaScript renderer and differs from the cartridge in graphics, timing, collision and reflections.
-
-Walk east under the bridge, shoot the drone and open the red shutter. Shoot the amber sentry beyond the shutter. Turn north, then west up the purple approach. Cross the bridge south and turn around on the lift. Press E or Space to descend. Look west toward the mirror, then follow the north passage back past the magenta scout. Each hovering drone takes three hits. Drones do not fire back.
+Use Esc to exit RetroArch. The cartridge demo is silent. The browser preview uses an older JavaScript renderer.
 
 ## Renderer
 
-Hoist casts 320 wall rays per view on the emulated 68000. Generated code follows horizontal and vertical runs in each quadrant. Every sixteenth ray also checks the bridge, raised surfaces, gate and mirror. Twin used an eight-pixel interval for these features, so watch for coarser edges there.
+Hoist casts **320 wall rays per view** and uses **128 MiB of graphics ROM**. Its 80 scenery sprites span four pixels each. A sprite can display two wall heights, with a boundary at any interior pixel. Floors and ceilings use precomputed texture samples. Bridges, lifts and mirrors use 16-pixel sampling, so their edges can step during movement.
 
-80 scenery sprites span four pixels each. A strip can split at pixel 1, 2 or 3. Its endpoints select two of 25 projected wall heights (Twin used 44), and interior samples place the split. The strip shares a texture coordinate. Multiple edges in four pixels can disappear. Floor and ceiling tiles carry four horizontal samples. The 128 MiB graphics ROM has 5,716 free tiles.
+Geolith completed **13,968 views at 59.599 Hz** across the recorded tour, extended route, spin and firing tests, and two bridge rotations without a missed refresh. Physical hardware remains untested.
 
-Hoist bakes fine highlights into rails, vents and lamp housings. Each of six drone strips checks its own four-pixel wall depth and shooting respects the visibility mask. Gate and mirror checks still use the center group. Drones still disappear above ground level and when the center leaves the viewport.
+<details>
+<summary>Build and reproduce the tests</summary>
 
-The 68000 reads a fixed sequence of 300 return addresses during solid traversal with interrupts masked and restores the stack before upload. Keep the return list synchronized with the ray order. The upload branches directly to precomputed offsets checked against the assembled transfer table by pack.py.
+Install Python 3, NumPy, Pillow and GNU binutils for m68k. On Windows run python build_win.py PATH_TO_BINUTILS, where the directory contains as.exe, ld.exe and objcopy.exe. On Linux install zip and run bash build.sh with the m68k-linux-gnu tools on PATH. Both builds generate IonMaze.neo and the AES boot shim.
 
-## Lift and bridge
+For emulator tests, copy ioncap.exe and geolith_libretro.dll from the release bundle into runtime. Run python controls_test.py, python stress.py and python extended.py from the repository root. To reproduce the videos, install FFmpeg and ffprobe, then run python showcase.py or python audit/bridge.py.
 
-The lift has 6,720 tiles covering 14 projected heights and 64 horizontal positions. A nearer raised lift hides bridge strips behind it. A nearer deck keeps its underside visible above the lift. A continuous edge light separates it from the ribbed underside. While riding, the floor panel lights change to amber. The renderer still quantizes platform edges in 16-pixel groups, so the chevrons may step during motion. Height-specific VRAM writers keep the layer pass within the measured frame budget.
+The CPU test, python test.py, requires Unicorn 2.1.4. It compares packed heights against a scalar traversal of the same quantized grid. It found 1,903 differences across 1,150,080 samples. This measures wall packing alone.
 
-## Results
+The Windows capture program uses the [Geolith libretro core](https://github.com/libretro/geolith-libretro). Its license is in [runtime/Geolith-LICENSE.txt](runtime/Geolith-LICENSE.txt).
 
-Geolith at 59.599484 Hz completed 1,996 recorded views, 7,870 extended views, 2,750 spin views, 328 firing views and two 512-view bridge rotations without missed swaps. Neither bridge clip contains a repeated raw frame. Run python extended.py and python audit/bridge.py to repeat the additional tests. Lift-Comparison.mp4 pairs the Prism and Hoist lift approach, bridge underpass and elevator ride. Recreate it with python compare_lift.py with IonMaze-Prism beside this folder. Physical hardware remains untested.
-
-The CPU test compares packed strip selections against a scalar traversal using the same quantized crossing tables. Across 1,150,080 reference samples, 1,903 projected heights differed after packing. This measures packing alone and excludes texture and layer errors.
-
-## Reproduce
-
-Build with python build_win.py PATH_TO_SGDK_BIN or bash build.sh with GNU m68k-linux-gnu binutils and zip. Install Python 3, NumPy and Pillow. After building, run python test.py with Unicorn 2.1.4 for CPU checks. On Windows, python controls_test.py and python stress.py use the bundled Geolith capture program. Run python showcase.py with FFmpeg and ffprobe on PATH to reproduce the gameplay recording.
-
-Geolith came from https://buildbot.libretro.com/nightly/windows/x86_64/latest/geolith_libretro.dll.zip. Source and headers are at https://github.com/libretro/geolith-libretro. Rebuild the recorder with gcc -O2 -I PATH_TO_GEOLITH/libretro capture.c runtime/geolith_libretro.dll -o runtime/ioncap.exe
+</details>
