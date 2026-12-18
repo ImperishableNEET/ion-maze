@@ -46,3 +46,7 @@ The CPU test, python test.py, requires Unicorn 2.1.4. It compares packed heights
 The Windows capture program uses the [Geolith libretro core](https://github.com/libretro/geolith-libretro). Its license is in [runtime/Geolith-LICENSE.txt](runtime/Geolith-LICENSE.txt).
 
 </details>
+
+## License
+
+The original work by ImperishableNEET in this repository is available under the [MIT License](LICENSE). Third-party components and data retain their own licenses. See the [Geolith license](runtime/Geolith-LICENSE.txt).
