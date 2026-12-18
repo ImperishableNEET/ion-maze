@@ -2,7 +2,7 @@
 
 A first-person Neo Geo raycaster. Fight hovering drones, cross the bridge, ride the lift, and find your reflection in the west mirror.
 
-[Download Hoist v0.1.0](https://github.com/ImperishableNEET/ion-maze/releases/download/v0.1.0/IonMaze-Hoist.zip) · [Watch gameplay](https://github.com/ImperishableNEET/ion-maze/releases/download/v0.1.0/IonMaze-Hoist.mp4) · [Watch the bridge and lift comparison](https://github.com/ImperishableNEET/ion-maze/releases/download/v0.1.0/Lift-Comparison.mp4) · [Play the browser preview](https://imperishableneet.github.io/ion-maze/play.html)
+[Download Hoist v0.1.0](https://github.com/ImperishableNEET/ion-maze/releases/download/v0.1.0/IonMaze-Hoist.zip) · [Watch gameplay](https://github.com/ImperishableNEET/ion-maze/releases/download/v0.1.0/IonMaze-Hoist.mp4) · [Watch the bridge and lift comparison](https://github.com/ImperishableNEET/ion-maze/releases/download/v0.1.0/Lift-Comparison.mp4)
 
 ![Ion Maze concourse with the carbine, textured floor and illuminated bridge](screenshots/concourse.png)
 
@@ -26,7 +26,7 @@ For manual setup, use the included Geolith core in AES mode, set RetroArch's sys
 | Operate gate or lift | E or Space | B |
 | Pause | Enter | Start |
 
-Use Esc to exit RetroArch. The cartridge demo is silent. The browser preview uses an older JavaScript renderer.
+Use Esc to exit RetroArch. The cartridge demo is silent.
 
 ## Renderer
 
