@@ -49,4 +49,4 @@ The Windows capture program uses the [Geolith libretro core](https://github.com/
 
 ## License
 
-The original work by ImperishableNEET in this repository is available under the [MIT License](LICENSE). Third-party components and data retain their own licenses. See the [Geolith license](runtime/Geolith-LICENSE.txt).
+The original work by ImperishableNEET in this repository is available under the [MIT License](LICENSE). Third-party components and data retain their own licenses. See the [third-party notices](web/licenses/README.md) for both emulator builds.
