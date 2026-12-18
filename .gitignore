@@ -1,0 +1,14 @@
+*.bin
+*.inc
+*.log
+*.mp4
+*.zip
+*.o
+*.neo
+ion-*
+raw
+__pycache__/
+test-system/
+runtime/*.dll
+runtime/*.exe
+runtime/ion.cfg
