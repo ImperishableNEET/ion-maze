@@ -45,3 +45,7 @@ The CPU test compares packed strip selections against a scalar traversal using t
 Build with python build_win.py PATH_TO_SGDK_BIN or bash build.sh with GNU m68k-linux-gnu binutils and zip. Install Python 3, NumPy and Pillow. After building, run python test.py with Unicorn 2.1.4 for CPU checks. On Windows, python controls_test.py and python stress.py use the bundled Geolith capture program. Run python showcase.py with FFmpeg and ffprobe on PATH to reproduce the gameplay recording.
 
 Geolith came from https://buildbot.libretro.com/nightly/windows/x86_64/latest/geolith_libretro.dll.zip. Source and headers are at https://github.com/libretro/geolith-libretro. Rebuild the recorder with gcc -O2 -I PATH_TO_GEOLITH/libretro capture.c runtime/geolith_libretro.dll -o runtime/ioncap.exe
+
+## License
+
+Original Ion Maze work is distributed under the [MIT license](LICENSE). See the [third-party notices](web/licenses/README.md) for the bundled emulator.
