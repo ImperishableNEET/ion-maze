@@ -56,6 +56,8 @@ small:
 move.w %d4,%d5
 subq.w #2,%d5
 scaledeye:
+| DIVU consumes all 32 bits. Discard the prior upload's high word.
+moveq #0,%d0
 move.w angle,%d0
 sub.w #51,%d0
 bpl.s facing
@@ -112,8 +114,8 @@ clipstrip:
 move.w %d2,%d0
 cmp.w #320,%d0
 bhs.s clipped
-lsr.w #4,%d0
-mulu #104,%d0
+lsr.w #2,%d0
+mulu #26,%d0
 lea buffer,%a0
 tst.w 22(%a0,%d0.w)
 beq.s clipped

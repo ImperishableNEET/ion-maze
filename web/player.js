@@ -34,7 +34,7 @@ async function loadCartridge(core) {
     const file = core.FS.open("/IonMaze.neo", "w");
     try {
         for (let i = 0; i < 3; i++) {
-            const response = await fetchAsset(`web/cartridge-${i}.gz`);
+            const response = await fetchAsset(`web/arc-${i}.gz`);
             const reader = response.body.pipeThrough(new DecompressionStream("gzip")).getReader();
             while (true) {
                 const { done, value } = await reader.read();
@@ -71,7 +71,7 @@ function run(core) {
 
 button.addEventListener("click", async () => {
     button.disabled = true;
-    status.textContent = "Loading Neo Geo emulator and Hoist cartridge…";
+    status.textContent = "Loading Neo Geo emulator and Arc cartridge…";
     try {
         const core = await createGeolith();
         const bios = await fetchAsset("web/aes.zip");
@@ -80,7 +80,7 @@ button.addEventListener("click", async () => {
         if (!core._boot()) throw new Error("Geolith could not boot the cartridge.");
         overlay.hidden = true;
         canvas.focus();
-        status.textContent = "Hoist running in Geolith. Click the game to focus the controls.";
+        status.textContent = "Arc running in Geolith. Click the game to focus the controls.";
         run(core);
     } catch (error) {
         status.textContent = `${error.message} Reload the page to retry, or use the desktop release.`;

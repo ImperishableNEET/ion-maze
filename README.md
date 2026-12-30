@@ -1,52 +1,60 @@
-# Ion Maze
+# Ion Maze: Arc
 
-A first-person Neo Geo raycaster. Fight hovering drones, cross the bridge, ride the lift, and find your reflection in the west mirror.
+A first-person Neo Geo raycaster. Fight hovering drones, cross the bridge, ride the lift and find your reflection in the west mirror.
 
-[Play Hoist in your browser](https://imperishableneet.github.io/ion-maze/play.html) · [Download Hoist v0.1.0](https://github.com/ImperishableNEET/ion-maze/releases/download/v0.1.0/IonMaze-Hoist.zip) · [Watch gameplay](https://github.com/ImperishableNEET/ion-maze/releases/download/v0.1.0/IonMaze-Hoist.mp4) · [Watch the bridge and lift comparison](https://github.com/ImperishableNEET/ion-maze/releases/download/v0.1.0/Lift-Comparison.mp4)
+[Play Arc in your browser](https://imperishableneet.github.io/ion-maze/play.html) · [Download the Windows bundle](https://github.com/ImperishableNEET/ion-maze/releases/download/v0.2.0/IonMaze-Arc.zip) · [Get the cartridge](https://github.com/ImperishableNEET/ion-maze/releases/download/v0.2.0/IonMaze-Arc.neo) · [Watch the full tour](https://github.com/ImperishableNEET/ion-maze/releases/download/v0.2.0/IonMaze-Arc.mp4) · [Compare bridge performance](https://github.com/ImperishableNEET/ion-maze/releases/download/v0.2.0/Bridge-Comparison.mp4)
 
-![Ion Maze concourse with the carbine, textured floor and illuminated bridge](screenshots/concourse.png)
+![The concourse and bridge from the starting corridor](screenshots/concourse.png)
 
-| Lift approach | Player reflection | Drone encounter |
-| --- | --- | --- |
-| ![Steel lift panels with amber arrows](screenshots/lift.png) | ![The player suit reflected in a wall mirror](screenshots/mirror.png) | ![A magenta drone in a corridor](screenshots/scout.png) |
+| Bridge deck | Lift panels | Mirror | Drone |
+| --- | --- | --- | --- |
+| ![Bridge deck](screenshots/catwalk.png) | ![Lift panels](screenshots/lift.png) | ![Player reflection](screenshots/mirror.png) | ![Drone encounter](screenshots/scout.png) |
 
 ## Play on Windows
 
-Extract the entire release ZIP, install RetroArch and PowerShell 7, then open **Play Ion Maze.cmd**. If the launcher can't find RetroArch, set the environment variable IONMAZE_RETROARCH to the full path to retroarch.exe.
+Extract the ZIP, install RetroArch and PowerShell 7, and run **Play Ion Maze.cmd**. If the launcher cannot find RetroArch, set IONMAZE_RETROARCH to the full path to retroarch.exe. For manual setup, load IonMaze.neo using the included Geolith core in AES mode and set the system directory to test-system. The demo is silent.
 
-For manual setup, use the included Geolith core in AES mode, set RetroArch's system directory to the extracted test-system folder, and load IonMaze.neo. The launcher sets up the keyboard bindings below.
-
-| Action | Keyboard | Neo Geo pad |
+| Action | Keyboard | Neo Geo |
 | --- | --- | --- |
-| Forward / backward | W / S or Up / Down | Up / Down |
-| Turn | Q / R or Left / Right | Left / Right |
-| Strafe | A / D | C + Left / Right |
-| Run | Shift | D |
-| Fire | Left Ctrl | A |
-| Operate gate or lift | E or Space | B |
+| Forward / backward | W / S or ↑ / ↓ | Up / Down |
+| Turn | Q / R or ← / → | Left / Right |
+| Strafe | A / D or hold C with ← / → | Hold C with Left / Right |
+| Run | Hold Shift | Hold D |
+| Fire | Hold left Ctrl | Hold A |
+| Gate or lift | E or Space | B |
 | Pause | Enter | Start |
 
-Use Esc to exit RetroArch. The cartridge demo is silent.
+Choose Resume or Restart with ↑ / ↓ or W / S, then press Enter or Fire. The extra keyboard inputs use the second controller port in the supplied RetroArch configuration. The original controller layout works on port one. Use Esc to exit RetroArch.
+
+Walk east under the bridge, shoot the drone and open the red shutter. Shoot the amber sentry beyond the shutter. Turn north, then west up the purple approach. Cross the bridge south and turn around on the lift. Press E or Space to descend. Look west toward the mirror, then follow the north passage back past the magenta scout. Each hovering drone takes three hits. Drones do not fire back.
 
 ## Renderer
 
-Hoist casts **320 wall rays per view** and uses **128 MiB of graphics ROM**. Its 80 scenery sprites span four pixels each. A sprite can display two wall heights, with a boundary at any interior pixel. Floors and ceilings use precomputed texture samples. Bridges, lifts and mirrors use 16-pixel sampling, so their edges can step during movement.
+Arc traces 320 wall columns with 25 height levels. The first ray of each four-column strip samples the bridge, landings and lift directly. The shutter and overhead portal use 16-column spacing. The atlas covers 20 eye elevations and 6,400 wall patterns. Unseen combinations can fall back to two heights.
 
-Geolith completed **13,968 views at 59.599 Hz** across the recorded tour, extended route, spin and firing tests, and two bridge rotations without a missed refresh. Physical hardware remains untested.
+The generator groups adjacent rays when their first X and Y distances, quadrant and dominant axis match. If the first crossing is a solid wall, the remaining lanes reuse that decision. Each computes its own texture coordinate. Open cells and mirrors retain independent traversal. Run python audit/count.py to count eligible and reused crossings in the tour log.
 
-<details>
-<summary>Build and reproduce the tests</summary>
+The 68000 carries the face in the sign flag and the pre-scaled material in the low word. A single table holds four height offsets per depth. The kernel skips the mirror test for eastward rays and clears portal fields only on sampled strips.
 
-Install Python 3, NumPy, Pillow and GNU binutils for m68k. On Windows run python build_win.py PATH_TO_BINUTILS, where the directory contains as.exe, ld.exe and objcopy.exe. On Linux install zip and run bash build.sh with the m68k-linux-gnu tools on PATH. Both builds generate IonMaze.neo and the AES boot shim.
+The ground pass packs the first VRAM row and trim tile in a single lookup. It indexes the exit span by raw depth and skips the edge lookup for the closest 30 bins. The generator verifies the first 512 bins against Duet's projection data. The reflected player clears the full dividend before calculating the pose.
 
-For emulator tests, copy ioncap.exe and geolith_libretro.dll from the release bundle into runtime. Run python controls_test.py, python stress.py and python extended.py from the repository root. To reproduce the videos, install FFmpeg and ffprobe, then run python showcase.py or python audit/bridge.py.
+## Measured results
 
-The CPU test, python test.py, requires Unicorn 2.1.4. It compares packed heights against a scalar traversal of the same quantized grid. It found 1,903 differences across 1,150,080 samples. This measures wall packing alone.
+Geolith AES at 59.599484 Hz. Measurements use intervals between successive completed views. Physical hardware remains untested.
 
-The Windows capture program uses the [Geolith libretro core](https://github.com/libretro/geolith-libretro). Its license is in [runtime/Geolith-LICENSE.txt](runtime/Geolith-LICENSE.txt).
+- Tour, 1,996 views. 48.89 FPS, 437 missed refreshes. Duet averaged 48.31 FPS with 466 misses.
+- Extended route, 7,870 views. 52.55 FPS, 1,055 missed refreshes.
+- Under the bridge, 512 turns. 46.80 FPS, 140 missed refreshes.
+- Above the bridge, 512 turns. 57.79 FPS, 16 missed refreshes.
 
-</details>
+Bridge-Comparison.mp4 shows both cameras turning under the bridge in real time. The raw RGB comparison matched all 3,175 tested views. Run python audit/compare.py with a local IonMaze-Duet folder alongside this checkout to compare raw RGB by completed view. [Pixel comparison](audit/pixels.txt) · [CPU audit](audit/cpu.txt) · [Under the bridge](https://github.com/ImperishableNEET/ion-maze/releases/download/v0.2.0/Under-Bridge.mp4) · [Above the bridge](https://github.com/ImperishableNEET/ion-maze/releases/download/v0.2.0/Above-Bridge.mp4)
+
+## Build and verify
+
+Install Python 3, NumPy, Pillow and GNU binutils for m68k. Run `python build_win.py PATH_TO_BINUTILS` on Windows or `bash build.sh` with zip and the m68k-linux-gnu tools on Linux. The build generates IonMaze.neo and the AES boot shim.
+
+For the emulator tests, copy the Windows DLL and ioncap.exe from the release into runtime. Run `python controls_test.py`, `python showcase.py`, `python extended.py` and `python audit/bridge.py` from the repository root. Recording requires FFmpeg and ffprobe. For the CPU test install Unicorn 2.1.4, add the repository root to PYTHONPATH and run `python audit/direct.py`. The browser player uses the same cartridge. [Browser build instructions](web/README.md)
 
 ## License
 
-The original work by ImperishableNEET in this repository is available under the [MIT License](LICENSE). Third-party components and data retain their own licenses. See the [third-party notices](web/licenses/README.md) for both emulator builds.
+The original game is available under the [MIT License](LICENSE). See the [Geolith license](runtime/Geolith-LICENSE.txt) and [third-party notices](web/licenses/README.md) for both emulator builds.

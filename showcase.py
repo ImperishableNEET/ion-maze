@@ -6,4 +6,4 @@ demo=route[:7]+['56,16','12,0','26,1','31,16']+route[8:23]+[
     '32,16','16,0','25,1','121,16','32,128','20,0']
 if __name__=='__main__':
     from record import record
-    record('IonMaze-Hoist',demo)
+    record('IonMaze-Arc',demo)

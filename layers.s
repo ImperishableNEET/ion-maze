@@ -75,14 +75,18 @@ first:
 lea buffer,%a3
 lea 2(%a6),%a4
 movea.l planeaddr,%a2
-moveq #19,%d6
+moveq #79,%d6
 movea.l groundptr,%a5
 movea.w z,%a1
+tst.w finez
+bne.s nextlayer
+lea groundEdge,%a5
+bra.w groundLayers
 nextlayer:
-move.w 18(%a3),%d5
-lsr.w #4,%d5
 move.w 12(%a3),%d4
 beq overhead
+move.w 18(%a3),%d5
+lsr.w #4,%d5
 move.w 10(%a3),%d0
 lsr.w #4,%d0
 cmp.w #9,%d4
@@ -106,7 +110,7 @@ cmp.w #9,12(%a3)
 beq.w liftface
 move.w #0xfa00,%d3
 move.w #STEEL+32,%d4
-bsr band
+bsr trimBand
 cmp.w #5,12(%a3)
 bne.s overhead
 move.w 6(%a3),%d0
@@ -138,8 +142,10 @@ add.w #8192,%d1
 move.b (%a2,%d1.w),%d1
 and.w #255,%d1
 move.w #STEEL+48,%d4
-bsr band
+bsr wideBand
 bridge:
+tst.w finez
+beq.w fastBridge
 move.w 6(%a3),%d0
 beq advance
 lsr.w #4,%d0
@@ -175,7 +181,12 @@ add.b %d4,%d5
 add.b #128,%d5
 lsr.w #4,%d5
 move.w #STEEL+96,%d4
-below: bsr band
+bsr band
+bra.s advance
+below:
+move.w 18(%a3),%d5
+lsr.w #4,%d5
+bsr bridgeTrim
 advance:
 move.w 22(%a3),%d0
 beq nomirror
@@ -194,18 +205,6 @@ add.w %d7,%d0
 move.w %d0,(%a6)
 move.w %d4,(%a4)
 move.w %d3,(%a4)
-add.w #64,%d0
-move.w %d0,(%a6)
-move.w %d4,(%a4)
-move.w %d3,(%a4)
-add.w #64,%d0
-move.w %d0,(%a6)
-move.w %d4,(%a4)
-move.w %d3,(%a4)
-add.w #64,%d0
-move.w %d0,(%a6)
-move.w %d4,(%a4)
-move.w %d3,(%a4)
 cmp.w #14,%d2
 bhs nomirror
 add.w %d2,%d2
@@ -213,24 +212,66 @@ add.w %d7,%d2
 move.w %d2,(%a6)
 move.w %d4,(%a4)
 move.w %d3,(%a4)
-add.w #64,%d2
-move.w %d2,(%a6)
-move.w %d4,(%a4)
-move.w %d3,(%a4)
-add.w #64,%d2
-move.w %d2,(%a6)
-move.w %d4,(%a4)
-move.w %d3,(%a4)
-add.w #64,%d2
-move.w %d2,(%a6)
-move.w %d4,(%a4)
-move.w %d3,(%a4)
 nomirror:
-lea 2(%a5),%a5
+tst.w finez
+beq.w groundStep
+lea 1(%a5),%a5
 
-lea 104(%a3),%a3
-add.w #256,%d7
+lea 26(%a3),%a3
+add.w #64,%d7
 dbra %d6,nextlayer
+rts
+groundLayers:
+move.w 12(%a3),%d4
+bne.w nextlayer
+move.w 16(%a3),%d4
+bne.w overhead
+fastBridge:
+move.w 6(%a3),%d0
+beq.s groundDone
+move.w 18(%a3),%d5
+lsr.w #4,%d5
+move.w #0xf900,%d3
+move.w 8(%a3),%d2
+lea groundExit,%a0
+move.b (%a0,%d2.w),%d2
+ext.w %d2
+| Within 30 distance bins the trim is at row zero, pixel seven.
+cmp.w #480,%d0
+bhs.s groundFar
+move.w %d7,(%a6)
+move.w #TRIM+112,%d1
+add.w %d5,%d1
+bra.s groundWrite
+groundFar:
+lsr.w #2,%d0
+and.w #4092,%d0
+move.l (%a5,%d0.w),%d0
+move.w %d0,%d1
+swap %d0
+add.w %d5,%d1
+add.w %d0,%d2
+add.w %d7,%d0
+move.w %d0,(%a6)
+groundWrite:
+move.w %d1,(%a4)
+move.w %d3,(%a4)
+add.w %d2,%d2
+bpl.s groundDone
+add.w #STEEL+16,%d5
+jmp (groundEnd,%pc,%d2.w)
+.rept 6
+move.w %d5,(%a4)
+move.w %d3,(%a4)
+.endr
+groundEnd:
+groundDone:
+tst.w 22(%a3)
+bne.w advance
+groundStep:
+lea 26(%a3),%a3
+add.w #64,%d7
+dbra %d6,groundLayers
 rts
 
 | A nearer lift covers the back of the bridge. Retain the near underside
@@ -257,7 +298,7 @@ move.w #0xe300,%d3
 sub.w #28,%d2
 neg.w %d2
 lsl.w #2,%d2
-moveq #3,%d0
+moveq #0,%d0
 movea.w %d0,%a0
 liftstrip:
 move.w %d1,(%a6)
@@ -287,13 +328,29 @@ liftbase:
 .word 0,HOIST+0,HOIST+64,HOIST+192,HOIST+384,HOIST+640,HOIST+960,HOIST+1344,HOIST+1792,HOIST+2304,HOIST+2880,HOIST+3520,HOIST+4224,HOIST+4992,HOIST+5824
 
 | d1 inclusive start, d2 exclusive end, d3 palette, d4 texture.
+trimBand:
+tst.w finez
+bne.s band
+cmp.w #4096,%d0
+blo.s band
+cmp.w #4608,%d0
+bhs.s band
+bridgeTrim:
+tst.w finez
+bne.s band
+lea trim-4096,%a0
+move.b (%a0,%d0.w),%d0
+and.w #255,%d0
+add.w #TRIM,%d0
+bra.s bandReady
 band:
+move.w #STEEL,%d0
+bandReady:
 sub.w %d1,%d2
 ble.s done
 add.w %d1,%d1
 add.w %d7,%d1
 add.w %d5,%d4
-move.w #STEEL,%d0
 add.w %d5,%d0
 add.w %d2,%d2
 move.w spans(%pc,%d2.w),%d2
@@ -303,7 +360,7 @@ spans:
 .word 0,run1-spanbase,run2-spanbase,run3-spanbase,run4-spanbase,run5-spanbase,run6-spanbase,run7-spanbase,run8-spanbase,run9-spanbase,run10-spanbase,run11-spanbase,run12-spanbase,run13-spanbase,run14-spanbase
 spanbase:
 run1:
-.rept 4
+.rept 1
 move.w %d1,(%a6)
 add.w #64,%d1
 move.w %d0,(%a4)
@@ -315,7 +372,7 @@ move.w %d3,(%a4)
 .endr
 rts
 run2:
-.rept 4
+.rept 1
 move.w %d1,(%a6)
 add.w #64,%d1
 move.w %d0,(%a4)
@@ -327,7 +384,7 @@ move.w %d3,(%a4)
 .endr
 rts
 run3:
-.rept 4
+.rept 1
 move.w %d1,(%a6)
 add.w #64,%d1
 move.w %d0,(%a4)
@@ -339,7 +396,7 @@ move.w %d3,(%a4)
 .endr
 rts
 run4:
-.rept 4
+.rept 1
 move.w %d1,(%a6)
 add.w #64,%d1
 move.w %d0,(%a4)
@@ -351,7 +408,7 @@ move.w %d3,(%a4)
 .endr
 rts
 run5:
-.rept 4
+.rept 1
 move.w %d1,(%a6)
 add.w #64,%d1
 move.w %d0,(%a4)
@@ -363,7 +420,7 @@ move.w %d3,(%a4)
 .endr
 rts
 run6:
-.rept 4
+.rept 1
 move.w %d1,(%a6)
 add.w #64,%d1
 move.w %d0,(%a4)
@@ -375,7 +432,7 @@ move.w %d3,(%a4)
 .endr
 rts
 run7:
-.rept 4
+.rept 1
 move.w %d1,(%a6)
 add.w #64,%d1
 move.w %d0,(%a4)
@@ -387,7 +444,7 @@ move.w %d3,(%a4)
 .endr
 rts
 run8:
-.rept 4
+.rept 1
 move.w %d1,(%a6)
 add.w #64,%d1
 move.w %d0,(%a4)
@@ -399,7 +456,7 @@ move.w %d3,(%a4)
 .endr
 rts
 run9:
-.rept 4
+.rept 1
 move.w %d1,(%a6)
 add.w #64,%d1
 move.w %d0,(%a4)
@@ -411,7 +468,7 @@ move.w %d3,(%a4)
 .endr
 rts
 run10:
-.rept 4
+.rept 1
 move.w %d1,(%a6)
 add.w #64,%d1
 move.w %d0,(%a4)
@@ -423,7 +480,7 @@ move.w %d3,(%a4)
 .endr
 rts
 run11:
-.rept 4
+.rept 1
 move.w %d1,(%a6)
 add.w #64,%d1
 move.w %d0,(%a4)
@@ -435,7 +492,7 @@ move.w %d3,(%a4)
 .endr
 rts
 run12:
-.rept 4
+.rept 1
 move.w %d1,(%a6)
 add.w #64,%d1
 move.w %d0,(%a4)
@@ -447,7 +504,7 @@ move.w %d3,(%a4)
 .endr
 rts
 run13:
-.rept 4
+.rept 1
 move.w %d1,(%a6)
 add.w #64,%d1
 move.w %d0,(%a4)
@@ -459,7 +516,190 @@ move.w %d3,(%a4)
 .endr
 rts
 run14:
+.rept 1
+move.w %d1,(%a6)
+add.w #64,%d1
+move.w %d0,(%a4)
+move.w %d3,(%a4)
+.rept 13
+move.w %d4,(%a4)
+move.w %d3,(%a4)
+.endr
+.endr
+rts
+wideBand:
+sub.w %d1,%d2
+ble.s wideDone
+add.w %d1,%d1
+add.w %d7,%d1
+add.w %d5,%d4
+move.w #STEEL,%d0
+add.w %d5,%d0
+add.w %d2,%d2
+move.w wideSpans(%pc,%d2.w),%d2
+jmp (wideBase,%pc,%d2.w)
+wideDone: rts
+wideSpans:
+.word 0,wideRun1-wideBase,wideRun2-wideBase,wideRun3-wideBase,wideRun4-wideBase,wideRun5-wideBase,wideRun6-wideBase,wideRun7-wideBase,wideRun8-wideBase,wideRun9-wideBase,wideRun10-wideBase,wideRun11-wideBase,wideRun12-wideBase,wideRun13-wideBase,wideRun14-wideBase
+wideBase:
+wideRun1:
+ .rept 4
+move.w %d1,(%a6)
+add.w #64,%d1
+move.w %d0,(%a4)
+move.w %d3,(%a4)
+.rept 0
+move.w %d4,(%a4)
+move.w %d3,(%a4)
+.endr
+.endr
+rts
+wideRun2:
+ .rept 4
+move.w %d1,(%a6)
+add.w #64,%d1
+move.w %d0,(%a4)
+move.w %d3,(%a4)
+.rept 1
+move.w %d4,(%a4)
+move.w %d3,(%a4)
+.endr
+.endr
+rts
+wideRun3:
+ .rept 4
+move.w %d1,(%a6)
+add.w #64,%d1
+move.w %d0,(%a4)
+move.w %d3,(%a4)
+.rept 2
+move.w %d4,(%a4)
+move.w %d3,(%a4)
+.endr
+.endr
+rts
+wideRun4:
+ .rept 4
+move.w %d1,(%a6)
+add.w #64,%d1
+move.w %d0,(%a4)
+move.w %d3,(%a4)
+.rept 3
+move.w %d4,(%a4)
+move.w %d3,(%a4)
+.endr
+.endr
+rts
+wideRun5:
+ .rept 4
+move.w %d1,(%a6)
+add.w #64,%d1
+move.w %d0,(%a4)
+move.w %d3,(%a4)
 .rept 4
+move.w %d4,(%a4)
+move.w %d3,(%a4)
+.endr
+.endr
+rts
+wideRun6:
+ .rept 4
+move.w %d1,(%a6)
+add.w #64,%d1
+move.w %d0,(%a4)
+move.w %d3,(%a4)
+.rept 5
+move.w %d4,(%a4)
+move.w %d3,(%a4)
+.endr
+.endr
+rts
+wideRun7:
+ .rept 4
+move.w %d1,(%a6)
+add.w #64,%d1
+move.w %d0,(%a4)
+move.w %d3,(%a4)
+.rept 6
+move.w %d4,(%a4)
+move.w %d3,(%a4)
+.endr
+.endr
+rts
+wideRun8:
+ .rept 4
+move.w %d1,(%a6)
+add.w #64,%d1
+move.w %d0,(%a4)
+move.w %d3,(%a4)
+.rept 7
+move.w %d4,(%a4)
+move.w %d3,(%a4)
+.endr
+.endr
+rts
+wideRun9:
+ .rept 4
+move.w %d1,(%a6)
+add.w #64,%d1
+move.w %d0,(%a4)
+move.w %d3,(%a4)
+.rept 8
+move.w %d4,(%a4)
+move.w %d3,(%a4)
+.endr
+.endr
+rts
+wideRun10:
+ .rept 4
+move.w %d1,(%a6)
+add.w #64,%d1
+move.w %d0,(%a4)
+move.w %d3,(%a4)
+.rept 9
+move.w %d4,(%a4)
+move.w %d3,(%a4)
+.endr
+.endr
+rts
+wideRun11:
+ .rept 4
+move.w %d1,(%a6)
+add.w #64,%d1
+move.w %d0,(%a4)
+move.w %d3,(%a4)
+.rept 10
+move.w %d4,(%a4)
+move.w %d3,(%a4)
+.endr
+.endr
+rts
+wideRun12:
+ .rept 4
+move.w %d1,(%a6)
+add.w #64,%d1
+move.w %d0,(%a4)
+move.w %d3,(%a4)
+.rept 11
+move.w %d4,(%a4)
+move.w %d3,(%a4)
+.endr
+.endr
+rts
+wideRun13:
+ .rept 4
+move.w %d1,(%a6)
+add.w #64,%d1
+move.w %d0,(%a4)
+move.w %d3,(%a4)
+.rept 12
+move.w %d4,(%a4)
+move.w %d3,(%a4)
+.endr
+.endr
+rts
+wideRun14:
+ .rept 4
 move.w %d1,(%a6)
 add.w #64,%d1
 move.w %d0,(%a4)
@@ -1186,7 +1426,7 @@ move.w %d4,(%a5)
 bra.w platform_next
 platform_next:
 lea 96(%a4),%a4
-lea 104(%a3),%a3
+lea 26(%a3),%a3
 add.w #256,%d0
 dbra %d7,platform_column
 rts

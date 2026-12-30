@@ -105,13 +105,15 @@ add.w #512,%d0
 dbra %d1,pos
 dbra %d2,bank
 bsr initgun
- .equ rayreturns,0x101100
-lea rayreturns,%a0
-lea returnlist,%a1
-move.w #299,%d0
-copyreturns: move.l (%a1)+,(%a0)+
-dbra %d0,copyreturns
+| Only every fourth strip samples headers. The other header types stay zero.
+lea buffer+16,%a0
+moveq #79,%d0
+clearHeaders:
+clr.w (%a0)
+lea 26(%a0),%a0
+dbra %d0,clearHeaders
 reset:
+move.w #-1,z+192
 move.b %d0,0x300001
 move.w #0x280,X
 move.w #0x780,Y
@@ -213,7 +215,7 @@ beq dir
 addq.w #1,%d0
 dir: and.w #127,%d0
 move.w %d0,angle
-mulu #3682,%d0
+add.w %d0,%d0
 lea rays,%a4
 adda.l %d0,%a4
 bsr vector
@@ -231,7 +233,7 @@ tst.b %d0
 beq.s speed
 add.w angle,%d0
 and.w #127,%d0
-mulu #3682,%d0
+add.w %d0,%d0
 lea rays,%a0
 adda.l %d0,%a0
 move.b (%a0)+,%d2
@@ -304,38 +306,34 @@ moveq #0,%d0
 move.w finez,%d0
 move.w %d0,%d1
 and.w #7,%d1
-mulu #16896,%d1
+mulu #12800,%d1
 lsr.w #3,%d0
 lsl.w #8,%d0
 lsl.w #1,%d0
-lea planes+6144,%a0
+lea planes+4096,%a0
 adda.l %d1,%a0
 suba.w %d0,%a0
 move.l %a0,planeaddr
 moveq #0,%d0
 move.w finez,%d0
-divu #17,%d0
-move.w %d0,0x2ffff0
-swap %d0
-mulu #EYE_STRIDE,%d0
-add.l #0x200000,%d0
-move.l %d0,eyeaddr
+lsl.w #3,%d0
+lea elevationTable,%a0
+move.l (%a0,%d0.w),eyeaddr
+move.w 4(%a0,%d0.w),z+214
 lea starts,%a2
 moveq #0,%d0
 move.b X+1,%d0
-lsl.l #8,%d0
-lsl.l #2,%d0
+mulu #640,%d0
 adda.l %d0,%a2
 lea starts,%a5
 moveq #0,%d0
 move.b Y+1,%d0
-lsl.l #8,%d0
-lsl.l #2,%d0
+mulu #640,%d0
 adda.l %d0,%a5
 move.w Y,%d0
 lsr.w #4,%d0
 move.w %d0,yphase
-move.w #79,count
+
 move.w z,deckmode
 cmp.w #8,deckmode
 bne.s nodeckmode
@@ -344,123 +342,58 @@ bne.s yesdeckmode
 nodeckmode: clr.w deckmode
 yesdeckmode:
 move.w 6(%a6),z+64
+| Reuse the last projected scene when all view parameters match.
+move.l X,%d0
+cmp.l z+192,%d0
+bne.s recast
+move.w angle,%d1
+cmp.w z+196,%d1
+bne.s recast
+move.l gate,%d1
+cmp.l z+198,%d1
+bne.s recast
+move.w finez,%d1
+cmp.w z+202,%d1
+bne.s recast
+move.w z,%d1
+cmp.w z+204,%d1
+beq.w upload
+recast:
+move.l %d0,z+192
+move.w angle,z+196
+move.l gate,z+198
+move.w finez,z+202
+move.w z,z+204
 movea.l z+88,%a6
-| Sequential return addresses for the branch-only solid ray calls.
-| Mask interrupts until the original stack is restored.
+lea pairs,%a1
+moveq #0,%d7
+move.b X+1,%d7
+swap %d7
+lsr.l #4,%d7
+moveq #0,%d0
+move.b Y+1,%d0
+swap %d0
+lsr.l #4,%d0
+movea.l %d0,%a4
+move.w angle,%d0
+move.w %d0,%d1
+lsr.w #5,%d1
+addq.w #4,%d1
+move.w %d1,0x2ffff0
+and.l #31,%d0
+swap %d0
+lsr.l #1,%d0
+lea 0x200000,%a0
+adda.l %d0,%a0
 move.w #0x2700,%sr
 move.l %sp,z+180
-lea rayreturns,%sp
-lea depths,%a1
-move.w count,%d7
-column:
-move.w %d7,%d6
-and.w #3,%d6
-cmp.w #3,%d6
-bne fastleft
-moveq #0,%d6
-move.w %d6,22(%a3)
-move.w ondeck,6(%a3)
-move.w %d6,12(%a3)
-move.w %d6,16(%a3)
-movem.w (%a4)+,%d0-%d5
-move.w (%a2,%d0.w),%d0
-move.w (%a5,%d1.w),%d1
-movea.l (%a6,%d2.w),%a0
+lea 30720(%a0),%sp
 jmp (%a0)
-hity:
-move.w %d1,%d0
-muls (%a4),%d1
-move.w X,%d2
-tst.w 22(%a3)
-beq surface
-neg.l %d1
-neg.w %d2
-bra surface
-hitx:
-move.w %d0,%d1
-muls 2(%a4),%d1
-move.w Y,%d2
-surface:
-move.w %d0,20(%a3)
-addq.l #4,%a4
-lsl.l #4,%d1
-swap %d1
-add.w %d2,%d1
-and.w #248,%d1
-| Select both palette phase and the matching C-ROM texture page.
-tst.w 22(%a3)
-beq.s direct
-moveq #4,%d6
-direct:
-lsl.w #8,%d6
-or.w %d1,%d6
-move.w %d1,18(%a3)
-lea wallattrs,%a0
-move.w (%a0,%d6.w),4(%a3)
-and.w #16380,%d0
-moveq #0,%d3
-move.w (%a1,%d0.w),%d3
-| B and C locate the first height boundary within the four pixels.
-.macro solidray
-movem.w (%a4)+,%d0-%d2/%d4-%d5
-move.w (%a2,%d0.w),%d0
-move.w (%a5,%d1.w),%d1
-movea.l (%a6,%d2.w),%a0
-sub.w %d1,%d0
-jmp (%a0)
-.endm
-solidray
-returnB: and.w #16380,%d0
-cmp.w (%a1,%d0.w),%d3
-beq.s middle
-add.w #18750,%d3
-middle:
-solidray
-returnC: and.w #16380,%d0
-move.w 2(%a1,%d0.w),(%a3)
-solidray
-returnD: and.w #127,%d6
-or.b %d6,4(%a3)
-and.w #16380,%d0
-move.w 2(%a1,%d0.w),%d1
-cmp.w (%a3),%d1
-beq.s packed
-cmp.w #18750,%d3
-bhs.s packed
-add.w #37500,%d3
-packed:
-add.w %d1,%d3
-movea.l eyeaddr,%a0
-adda.l %d3,%a0
-move.l %a0,(%a3)
-lea 26(%a3),%a3
-dbra %d7,column
-bra wallcomplete
-fastleft:
-movem.w (%a4)+,%d0-%d5
-move.w (%a2,%d0.w),%d0
-move.w (%a5,%d1.w),%d1
-movea.l (%a6,%d2.w),%a0
-sub.w %d1,%d0
-jmp (%a0)
-returnA: bpl.s hitx3
-and.w #127,%d6
-muls (%a4),%d1
-move.w X,%d2
-bra.s fastsample
-hitx3:
-move.w %d0,%d1
-muls 2(%a4),%d1
-move.w Y,%d2
-fastsample:
-lsr.w #2,%d6
-move.w -4(%a3),22(%a3)
-bra surface
-
 wallcomplete:
 movea.l z+180,%sp
 move.w #0x2000,%sr
-lea 0x3c0000,%a6
+move.w z+214,0x2ffff0
+upload: lea 0x3c0000,%a6
 
 | Fill the hidden sprite bank before VBlank, then swap only SCB3.
 lea buffer,%a3
@@ -472,19 +405,26 @@ startupload:
 move.w 6(%a6),z+66
 lea floorcoords,%a4
 move.w angle,%d2
-mulu #40,%d2
+mulu #80,%d2
 adda.l %d2,%a4
 move.l %a4,groundptr
 lea 2(%a6),%a5
 bsr setupplanes
-
-moveq #79,%d7
+tst.w deckmode
+beq.s standard
+cmp.w #64,finez
+bne.s 9f
+jmp fusedDeck
+9:
+standard:
+lea buffer+2080,%a2
 bra.s sendspan
 nextspan:
 lea 24(%a4),%a4
 lea 20(%a3),%a3
 add.w #64,%d0
-dbra %d7,sendspan
+cmpa.l %a2,%a3
+blo.s sendspan
 bra.w sentall
 sendspan:
 move.w %d0,(%a6)
@@ -506,7 +446,7 @@ flat: bsr layers
 actor: bra actors
 upperpass:
 bsr platform
-move.w 6(%a6),z+68
+bra.w actors
 actors: bsr projectbot
 bsr reflection
 measured:
@@ -535,8 +475,22 @@ move.w %d1,(%a5)
 bsr showbot
 bsr showsuit
 bsr showgun
+move.w tick,%d0
+lsr.w #2,%d0
+and.w #30,%d0
+move.w glow(%pc,%d0.w),%d1
+cmp.w #6,cool
+blo.s lit
+move.w #0x0fb5,%d1
+lit:
+move.w %d1,0x401c1e
+move.w %d1,0x401c3e
+move.w %d1,0x401c5e
 eori.w #1,X+6
 bra frame
+glow:
+.word 0x0157,0x0168,0x0179,0x018a,0x029b,0x02ac,0x03bd,0x04de
+.word 0x06ef,0x04de,0x03bd,0x02ac,0x029b,0x018a,0x0179,0x0168
 | Undo the camera quadrant, leaving 32 unique headings for square panels.
 setupplanes:
 move.w X,%d2
@@ -608,18 +562,22 @@ wallattrs: .incbin "walls.bin"
 .equ count,z+56
 .include "feature.inc"
 .include "solidpaths.inc"
-returnlist:
-.rept 20
-.long returnB,returnC,returnD
-.rept 3
-.long returnA,returnB,returnC,returnD
-.endr
-.endr
+trim: .incbin "trim.bin"
+upperEdge: .incbin "upper.bin"
+underEdge: .incbin "underside.bin"
+underExit: .incbin "exit.bin"
+elevationTable: .incbin "elevation.bin"
 aim: .incbin "aim.bin"
 planes: .incbin "planes.bin"
 colors: .incbin "pal.bin"
 maze: .incbin "map.bin"
 rays: .incbin "cast.bin"
+.balign 16384
+lookup: .incbin "lookup.bin"
+.even
+
+pairs: .incbin "pairs.bin"
+wallOffsets: .incbin "offsets.bin"
 depths: .incbin "depth.bin"
 starts: .incbin "start.bin"
 floorcoords: .incbin "floor.bin"
@@ -635,3 +593,39 @@ ramp: .incbin "ramp.bin"
 
 
 lastphase: .incbin "lastphase.bin"
+
+
+
+
+fusedDeck:
+lea upperEdge,%a2
+lea deckLookup,%a1
+moveq #79,%d7
+deckGroup:
+move.w 8(%a3),%d6
+lsr.w #4,%d6
+moveq #0,%d4
+move.b (%a2,%d6.w),%d4
+deckSend:
+move.w %d0,(%a6)
+movea.l (%a3)+,%a0
+move.w (%a3)+,%d1
+move.w 28(%a0),%d6
+move.w (%a1,%d6.w),%d6
+jmp (capJump,%pc,%d6.w)
+capJump:
+deckNext:
+lea 24(%a4),%a4
+lea 20(%a3),%a3
+add.w #64,%d0
+subq.w #1,%d7
+bmi.s deckDone
+bra.w deckGroup
+deckDone:
+move.w 6(%a6),z+68
+jmp actors
+
+.include "deck.inc"
+
+
+.include "kernels.inc"

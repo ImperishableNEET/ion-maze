@@ -13,3 +13,5 @@ runtime/*.dll
 runtime/*.exe
 runtime/ion.cfg
 !web/aes.zip
+fixed
+banks

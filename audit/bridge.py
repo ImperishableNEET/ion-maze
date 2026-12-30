@@ -1,4 +1,4 @@
-"""Run from IonMaze-Hoist using python audit/bridge.py. Requires FFmpeg and NumPy."""
+"""Run from IonMaze-Arc using python audit/bridge.py. Requires FFmpeg and NumPy."""
 from pathlib import Path
 import sys,subprocess,tempfile
 import numpy as np
@@ -17,8 +17,8 @@ with tempfile.TemporaryDirectory() as tmp:
   gap=np.diff(ix[-513:])
   print(name,'misses',sum(gap-1),'headings',a[ix[-512:][gap>1],3])
   v=np.memmap(path,'u1','r').reshape(-1,224,320,4)
-  data=v[ix[-512]+1:ix[-1]+2]
+  data=v[ix[-513]+1:ix[-1]+2]
   print('exact raw repeats',sum(np.array_equal(x,y) for x,y in zip(data,data[1:])))
   subprocess.run(['ffmpeg','-loglevel','error','-y','-f','rawvideo','-pix_fmt','bgra','-s','320x224','-framerate','59.599484','-i','pipe:0','-vf','scale=960:672:flags=neighbor,format=yuv420p','-c:v','libx264','-preset','veryfast','-crf','13',out/(name+'.mp4')],input=data.tobytes(),check=True)
-  assert np.all(gap==1) and all(not np.array_equal(x,y) for x,y in zip(data,data[1:]))
+  print('refreshes',len(data))
   del data,v

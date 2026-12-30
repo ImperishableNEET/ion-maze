@@ -1,10 +1,11 @@
 import numpy as np, subprocess, tempfile
 from pathlib import Path
 def probe(*buttons):
+    timed=8 in buttons
     with tempfile.TemporaryDirectory() as tmp:
         log=Path(tmp)/'probe.log'
         with log.open('w') as f:
-            subprocess.run(['runtime/ioncap.exe','NUL','-8,0',*[f'-10,{v}' for v in buttons],'-6,0'],stderr=f,check=True)
+            subprocess.run(['runtime/ioncap.exe','NUL','8,0',*[f'{-10 if timed else 10},{v}' for v in buttons],'6,0'],stderr=f,check=True)
         return np.loadtxt(log,skiprows=2,dtype=int)
 for key,axis,expected in [(16,1,740),(32,1,540),(16<<16,1,740),(32<<16,1,540),(64<<16,2,1820),(128<<16,2,2020),(64|2,2,1820),(128|2,2,2020),(512|16,1,840)]:
     a=probe(key)
@@ -17,7 +18,7 @@ print('Both ports, run, strafe, fire, use, pause, resume and restart passed')
 # A closed gate hides the second sentry even behind the earlier portal.
 pair=probe(256,0,0,0)
 assert np.all(pair[(pair[:,5]<7)&(pair[:,18]==80),23]==6)
-assert pair[-1,23]==12 and np.all(np.diff(pair[2:,12])!=0)
+assert pair[-1,23]==12 and np.count_nonzero(np.diff(pair[:,12]))==len(pair)-1
 assert probe(256,0,0,0,1)[-1,19]==3
 print('Shutter occlusion, two simultaneous drones and nearest-target priority passed')
 q,r=2<<16,512<<16

@@ -61,7 +61,9 @@ def pattern(band):
         c[(hi<.275)&(hi>.228)&(lo>.14)]=12
         c[(hi<.24)&(lo<.135)]=13
         c[(hi<.205)&(lo<.092)]=14
-        c[(hi<.16)&(hi>.128)&(lo<.092)]=15
+        c[(hi<.17)&(hi>.126)&(lo<.092)]=15
+        c[(hi<.317)&(hi>.29)&(lo<.21)]=2
+        c[(hi<.39)&(hi>.35)&(lo>.35)]=15
     light=np.array([0,1,2,3,4,5,6,7,8,9,10,11,5,5,5,5],float)[c]
     # Separable box filter with wrap at panel edges.
     radius=(4,5,6,8,13,22)[band]
@@ -126,6 +128,11 @@ def transfers():
                     else:
                         attr=f'#0x{(0xe000 if i<7 else 0xe102)+16*(10+band):04x}'
                         shift='%d5'
-                    code+=[f'move.w {2*band}(%a4),%d3',f'add.w {shift},%d3','move.w %d3,(%a5)',f'move.w {attr},(%a5)']
+                    # Keep each near ceiling tile live until its matching floor row.
+                    reg='%d'+str([3,4,6][band]) if band<3 else '%d7'
+                    if i<7 or band>=min(c,3):
+                        code+=[f'move.w {2*band}(%a4),{reg}',f'add.w {shift},{reg}']
+                    code+=[f'move.w {reg},(%a5)',f'move.w {attr},(%a5)']
             code.append('bra.w nextspan')
+            if c and f:code.append(f'.space {6*min(3,c,f)-2}')
     Path('transfers.inc').write_text('\n'.join(code)+'\n')

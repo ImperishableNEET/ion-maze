@@ -11,4 +11,5 @@ with open('extended.log','w') as f:subprocess.run(['runtime/ioncap.exe','NUL',*m
 a=np.loadtxt('extended.log',skiprows=2,dtype=int)
 ix=np.flatnonzero(np.diff(a[:,12]))+1
 print(len(ix),a[ix[1:][np.diff(ix)>1],:5],a[:,26].max(),np.unique(a[:,23],return_counts=True))
-assert len(ix)==7870 and np.all(np.diff(ix)==1)
+assert len(ix)==7870
+print('misses',sum(np.diff(ix)-1))

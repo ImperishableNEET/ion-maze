@@ -110,8 +110,6 @@ bne alive
 tst.w 2(%a1)
 beq gone
 alive:
-tst.w z
-bne gone
 move.w angle,%d0
 lsl.w #2,%d0
 lea aim,%a0
@@ -165,6 +163,15 @@ add.w %d3,%d3
 move.w (%a2,%d3.w),%d3
 cmp.w 20(%a0,%d3.w),%d2
 bhs.s hiddenpart
+tst.w deckmode
+beq.s visiblepart
+move.w %d4,%d3
+and.w #-4,%d3
+add.w %d3,%d3
+move.w (%a2,%d3.w),%d3
+cmp.w 8(%a0,%d3.w),%d1
+bls.s hiddenpart
+visiblepart:
 bset #0,%d5
 hiddenpart:
 add.w %d0,%d4
@@ -175,8 +182,7 @@ move.w 4(%a1),%d3
 add.w %d0,%d3
 add.w %d0,%d3
 add.w %d0,%d3
-lsr.w #4,%d3
-lsl.w #2,%d3
+lsr.w #2,%d3
 mulu #26,%d3
 adda.w %d3,%a0
 tst.w 22(%a0)
@@ -191,9 +197,15 @@ bne lineclear
 cmp.w 14(%a0),%d2
 bhi gone
 lineclear:
+move.w finez,%d2
+mulu #832,%d2
+divu %d1,%d2
+cmp.w #51,%d2
+bhi gone
 move.w %d1,12(%a1)
 move.w %d0,8(%a1)
 move.w #108,%d4
+add.w %d2,%d4
 sub.w %d0,%d4
 sub.w %d0,%d4
 move.w tick,%d1

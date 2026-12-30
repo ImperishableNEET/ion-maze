@@ -1,0 +1,6 @@
+128 headings, shutter collision, open passage and reset passed
+1150080 ray results checked, 23997 strips with interior changes
+0 approximated heights 0.0
+986465 non-reflected U bits verified
+0
+287520 direct platform samples checked
